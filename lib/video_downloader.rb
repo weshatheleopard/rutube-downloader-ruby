@@ -4,8 +4,7 @@ require 'mechanize'
 require 'brotli'
 require 'terminfo'
 
-require 'term/ansicolor'
-include Term::ANSIColor
+require 'colorize'
 
 # Subclasses should definitely overload:
 # * +segment_regexp+
