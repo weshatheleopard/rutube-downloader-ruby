@@ -21,23 +21,20 @@ class ZvezdaDownloader < VideoDownloader
 
   def get_track_list(url)
     page = agent.get(url)
-    md = page.content.match(%r{(<script[^>]+NEXT_DATA[^>]+>)(?<json>.+?)</script>}i)
-    if md.nil? then # Older player
-      md = page.content.match(%r{<script>self\.__next_f\.push\((?<json>\[1,"\d+:([^<]+?urlApiPlaylist[^<]+?)\\n"\])\)<\/script>})
-      js1 = JSON.parse(md[:json])
-      js2 = JSON::parse(js1.last[3...-1])
-      hsh = js2.dig(0, 0, 0, 3, 'children', 0, 0, 3, 'data', 'items', 0)
-      m3u_url = hsh.dig('media', 'video', 'url')
-      title = hsh['title']
-      created = hsh['dateCreate']
-      video_id = m3u_url.match(%r{/(?<video_id>[0-9A-Z]+)\.mp4}i)[:video_id]
-    else # New player
-      json = JSON.parse(md[:json])
-      video_id = json.dig('props', 'pageProps', 'news', 'key' )[0...-5]
-      m3u_url = json.dig('props', 'pageProps', 'news', 'media', 'video')
-      title = json.dig('props', 'pageProps', 'news', 'title' )
-      created = json.dig('props', 'pageProps', 'news', 'dateCreate' )
-    end
+
+    # 2026-12
+    md = page.content.match(%r{<script>self\.__next_f\.push\((?<json>\[1,"\d+:([^<]+?urlApiPlaylist[^<]+?)\\n"\])\)<\/script>})
+    js1 = JSON.parse(md[:json])
+    js2 = JSON::parse(js1.last[3...])
+    hsh = js2.dig(0, 1, 0, 3, 'children', 0, 0, 3, 'data', 'items', 0)
+
+    m3u_url = hsh.dig('media', 'video', 'url')
+    title = hsh['title']
+    created = hsh['dateCreate']
+    video_id = m3u_url.match(%r{/(?<video_id>[0-9A-Z]+)\.mp4}i)[:video_id]
+
+    md = page.content.match(%r{<script>self\.__next_f\.push\((?<json>\[1,"\d+:([^<]+?urlApiPlaylist[^<]+?)\\n"\])\)<\/script>})
+    json = JSON.parse(md[:json])
 
     m3u_data_page = agent.get(m3u_url)
     m3u_data = M3UParser.new(m3u_data_page.content).parse
